@@ -75,7 +75,7 @@ const words=[
 {id:"fromage",fr:"le fromage",ar:"الجبن",group:"dairy",emoji:"🧀"},
 {id:"beurre",fr:"le beurre",ar:"الزبدة",group:"dairy",emoji:"🧈"},
 {id:"lait",fr:"le lait",ar:"اللبن",group:"dairy",emoji:"🥛"},
-{id:"yaourt",fr:"les yaourts",ar:"زبادي",group:"dairy",emoji:"🥣"},
+{id:"yaourt",fr:"les yaourts",ar:"الزبادي",group:"dairy",emoji:"🥣"},
 {id:"oeufs",fr:"les œufs",ar:"البيض",group:"dairy",emoji:"🪺"},
 {id:"viande",fr:"la viande",ar:"اللحم",group:"protein",emoji:"🥩"},
 {id:"poulet",fr:"le poulet",ar:"الدجاج",group:"protein",emoji:"🍗"},
@@ -207,8 +207,45 @@ function award(word,combo=0){const points=10+Math.min(combo*2,8);progress.xp+=po
 function markMistake(word){progress.mistakes=[...new Set([...progress.mistakes,word.id])];saveProgress()}
 function burst(){const colors=['#ff719e','#765cf2','#ffd05d','#43d3c1','#8bceff'];for(let i=0;i<25;i++){const p=document.createElement('i');p.className='confetti';p.style.left=Math.random()*100+'vw';p.style.background=colors[i%colors.length];p.style.animationDelay=(Math.random()*.3)+'s';document.body.appendChild(p);setTimeout(()=>p.remove(),2100)}}
 function startGame(mode,reviewOnly=false){if(mode==='memory'){startMemory();return}if(mode==='basket'){startBasket();return}const list=reviewOnly?words.filter(w=>progress.mistakes.includes(w.id)):(mode==='photo'||mode==='rush'?words.filter(w=>w.group!=='expression'&&w.group!=='descriptors'):words);if(!list.length){showToast('مفيش كلمات في بنك المراجعة 🎉');return}game={mode,reviewOnly,deck:shuffle(list),index:0,combo:0,correct:0,wrong:0,answered:false,points:0,timer:null,timeLeft:45};game.deck=game.deck.slice(0,mode==='rush'?100:10);showView('game');document.getElementById('gameTitle').textContent=mode==='photo'?'التقط الصورة 📸':mode==='word'?'الصورة بتقول إيه؟ 🧩':mode==='write'?'اكتبها من الذاكرة ✍️':mode==='listen'?'اسمع وخمّن 🎧':mode==='rush'?'تحدي السرعة ⚡':'مراجعة الكلمات';document.getElementById('gameSub').textContent=mode==='listen'?'اسمع اللفظ الفرنسي وخمّن المعنى بالعربي. مش هتشوف الكلمة قبل الإجابة.':reviewOnly?'مراجعة الكلمات اللي محتاجة تثبيت':'كل إجابة صح = نقاط وكومبو جديد';if(mode==='rush'){game.deck=shuffle(list);drawRush()}else drawQuiz()}
-function choiceOptions(word){const pool=shuffle(words.filter(w=>w.id!==word.id&&w.group!=='expression'&&w.group===word.group));const others=pool.slice(0,3);if(others.length<3)others.push(...sample(words.filter(w=>w.id!==word.id&&!others.some(x=>x.id===w.id)),3-others.length));return shuffle([word,...others])}
-function listeningOptions(word){const key=w=>String(w.ar||'').replace(/\s+/g,' ').trim();const seen=new Set([key(word)]);const chosen=[word];const groups=[word.group];for(const pool of [shuffle(words.filter(w=>w.id!==word.id&&groups.includes(w.group))),shuffle(words.filter(w=>w.id!==word.id))]){for(const w of pool){const k=key(w);if(!k||seen.has(k))continue;seen.add(k);chosen.push(w);if(chosen.length===4)break}if(chosen.length===4)break}return shuffle(chosen)}
+function normalizeArabicAnswer(value){return String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/[،؛,.!?؟]/g,' ').replace(/\s+/g,' ').trim().replace(/^ال(?=[\u0600-\u06FF])/,'')}
+function normalizeFrenchChoice(value){return String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'").replace(/^(?:le|la|les|l'|un|une|des)\s*/,'').replace(/'/g,'').replace(/\s+/g,' ').trim().replace(/\b([a-z]{4,})s\b/g,'$1')}
+function choiceOptions(word){
+ const arKey=normalizeArabicAnswer(word.ar),frKey=normalizeFrenchChoice(word.fr);
+ const chosen=[word],seenArabic=new Set(arKey?[arKey]:[]),seenFrench=new Set(frKey?[frKey]:[]);
+ const pools=[
+  shuffle(words.filter(w=>w.id!==word.id&&w.group!=='expression'&&w.group===word.group)),
+  shuffle(words.filter(w=>w.id!==word.id&&w.group!=='expression'))
+ ];
+ for(const pool of pools){
+  for(const candidate of pool){
+   const ar=normalizeArabicAnswer(candidate.ar),fr=normalizeFrenchChoice(candidate.fr);
+   if(!ar||seenArabic.has(ar)||!fr||seenFrench.has(fr))continue;
+   seenArabic.add(ar);seenFrench.add(fr);chosen.push(candidate);
+   if(chosen.length===4)break;
+  }
+  if(chosen.length===4)break;
+ }
+ return shuffle(chosen);
+}
+function listeningOptions(word){
+ const arKey=normalizeArabicAnswer(word.ar),frKey=normalizeFrenchChoice(word.fr);
+ const seenArabic=new Set(arKey?[arKey]:[]),seenFrench=new Set(frKey?[frKey]:[]);
+ const chosen=[word];
+ const pools=[
+  shuffle(words.filter(w=>w.id!==word.id&&w.group===word.group)),
+  shuffle(words.filter(w=>w.id!==word.id))
+ ];
+ for(const pool of pools){
+  for(const candidate of pool){
+   const ar=normalizeArabicAnswer(candidate.ar),fr=normalizeFrenchChoice(candidate.fr);
+   if(!ar||seenArabic.has(ar)||!fr||seenFrench.has(fr))continue;
+   seenArabic.add(ar);seenFrench.add(fr);chosen.push(candidate);
+   if(chosen.length===4)break;
+  }
+  if(chosen.length===4)break;
+ }
+ return shuffle(chosen);
+}
 function drawQuiz(){const g=game;if(!g)return;if(g.index>=g.deck.length){finishQuiz();return}g.answered=false;const w=g.deck[g.index];const isPhoto=g.mode==='photo';const isWrite=g.mode==='write';const isListen=g.mode==='listen';let html=`<div class="game-top"><span class="game-tag">${g.reviewOnly?'مراجعة مركّزة':isListen?'تحدي الاستماع':'جولة الكلمات'}</span><div class="game-progress"><span style="width:${g.index/g.deck.length*100}%"></span></div><span class="game-index">${g.index+1} / ${g.deck.length}</span></div>`;
 if(g.mode==='photo')html+=`<div class="prompt-box"><small>اختار الصورة المطابقة للكلمة</small><strong>${w.fr}</strong><span class="ar-hint">✦ ركّز في المعنى</span></div>`;
 else if(isWrite)html+=`<div class="prompt-box"><small>اكتب اسم الصورة بالفرنسية مع أداة التعريف</small><strong>${w.ar}</strong></div>`;
