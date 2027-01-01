@@ -43,6 +43,14 @@ body.dark{--ink:#f3efff;--muted:#aaa4c5;--paper:#211c35;--surface:rgba(43,36,67,
 .question-image .emoji-only.custom-emoji{width:176px;height:176px}
 .choice .emoji-only.custom-emoji{width:46px;height:46px;flex:0 0 46px;border-radius:12px;background:#f5f1ff}
 
+/* Keep the original vocabulary artwork untouched; normalize only the newly added Unit 1/Unit 2 icons. */
+.emoji-only.curriculum-emoji{display:inline-grid;place-items:center;line-height:1;vertical-align:middle;text-align:center;white-space:nowrap;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-variant-emoji:emoji;flex:0 0 auto}
+.word-card .w-img .emoji-only.curriculum-emoji{width:1.45em;height:1.45em;font-size:55px}
+.question-image .emoji-only.curriculum-emoji{width:1.45em;height:1.45em;font-size:100px}
+.choice .emoji-only.curriculum-emoji{width:46px;height:46px;flex:0 0 46px;font-size:27px;border-radius:12px}
+.basket-item .emoji-only.curriculum-emoji{width:66px;height:66px;font-size:39px}
+
+
 
 .settings-toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:4px 0 16px}
 .settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
@@ -388,7 +396,7 @@ function customEmojiSvg(id){
 }
 
 function imgSrc(w){return w.img&&ASSETS[w.img]?ASSETS[w.img]:''}
-function wordVisual(w,cls=''){const src=imgSrc(w);if(src)return `<img class="${cls}" src="${src}" alt="${w.ar}" loading="lazy">`;const custom=customEmojiSvg(w.id);if(custom)return `<span class="emoji-only custom-emoji ${cls}" role="img" aria-label="${w.ar}">${custom}</span>`;return `<span class="emoji-only ${cls}">${w.emoji||'🍽️'}</span>`;}
+function wordVisual(w,cls=''){const src=imgSrc(w);if(src)return `<img class="${cls}" src="${src}" alt="${w.ar}" loading="lazy">`;const custom=customEmojiSvg(w.id);if(custom)return `<span class="emoji-only custom-emoji ${cls}" role="img" aria-label="${w.ar}">${custom}</span>`;const addedIcon=/^(u1-sport-|u2-desc-)/.test(w.id||'');return `<span class="emoji-only ${addedIcon?'curriculum-emoji ':''}${cls}">${w.emoji||'🍽️'}</span>`;}
 function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 function sample(a,n){return shuffle(a).slice(0,Math.min(n,a.length))}
 function balancedSample(pool,count){
